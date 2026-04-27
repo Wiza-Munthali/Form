@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Survey</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f5f7;
+      color: #1d1d1f;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      padding: 48px;
+      width: 100%;
+      max-width: 600px;
+    }
+
+    /* ── Header ── */
+    .survey-header { margin-bottom: 36px; }
+    .survey-header h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 8px; }
+    .survey-header p  { font-size: 0.95rem; color: #6e6e73; line-height: 1.6; }
+
+    /* ── Progress ── */
+    .progress-bar {
+      height: 4px;
+      background: #e5e5ea;
+      border-radius: 2px;
+      margin-bottom: 40px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #0071e3;
+      border-radius: 2px;
+      transition: width 0.4s ease;
+    }
+
+    /* ── Question blocks ── */
+    .question { display: none; }
+    .question.active { display: block; }
+
+    .question label {
+      display: block;
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .question label .required { color: #ff3b30; margin-left: 3px; }
+
+    /* Text / email inputs */
+    .question input[type="text"],
+    .question input[type="email"],
+    .question textarea,
+    .question select {
+      width: 100%;
+      border: 1.5px solid #d2d2d7;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      color: #1d1d1f;
+      background: #fff;
+      transition: border-color 0.2s;
+      outline: none;
+      font-family: inherit;
+    }
+    .question input:focus,
+    .question textarea:focus,
+    .question select:focus { border-color: #0071e3; }
+
+    .question textarea { resize: vertical; min-height: 110px; }
+
+    /* Radio / Checkbox groups */
+    .options { display: flex; flex-direction: column; gap: 10px; }
+
+    .option-label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border: 1.5px solid #d2d2d7;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      font-size: 0.95rem;
+    }
+    .option-label:hover { border-color: #0071e3; background: #f0f7ff; }
+    .option-label input[type="radio"],
+    .option-label input[type="checkbox"] { accent-color: #0071e3; width: 18px; height: 18px; cursor: pointer; }
+
+    /* Star rating */
+    .star-group { display: flex; gap: 8px; }
+    .star-group input { display: none; }
+    .star-group label {
+      font-size: 2rem;
+      color: #d2d2d7;
+      cursor: pointer;
+      transition: color 0.15s;
+      margin-bottom: 0;
+      font-weight: normal;
+    }
+    .star-group label:hover,
+    .star-group label:hover ~ label,
+    .star-group input:checked ~ label { color: #ffcc00; }
+    .star-group { flex-direction: row-reverse; justify-content: flex-end; }
+    .star-group label:hover,
+    .star-group input:checked ~ label { color: #ffcc00; }
+
+    /* Range slider */
+    .range-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .range-wrap input[type="range"] {
+      width: 100%;
+      accent-color: #0071e3;
+      height: 6px;
+    }
+    .range-labels { display: flex; justify-content: space-between; font-size: 0.8rem; color: #6e6e73; }
+    .range-value { font-size: 1.25rem; font-weight: 700; color: #0071e3; text-align: center; }
+
+    /* Error message */
+    .error-msg {
+      color: #ff3b30;
+      font-size: 0.82rem;
+      margin-top: 8px;
+      display: none;
+    }
+
+    /* ── Navigation ── */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 36px;
+    }
+
+    .btn {
+      padding: 12px 28px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-secondary {
+      background: #e5e5ea;
+      color: #1d1d1f;
+    }
+    .btn-secondary:hover { opacity: 0.8; }
+
+    .btn-primary {
+      background: #0071e3;
+      color: #fff;
+    }
+    .btn-primary:hover { opacity: 0.88; }
+
+    .btn-submit {
+      background: #34c759;
+      color: #fff;
+    }
+    .btn-submit:hover { opacity: 0.88; }
+
+    .step-counter { font-size: 0.85rem; color: #6e6e73; }
+
+    /* ── Thank-you screen ── */
+    #thankyou {
+      display: none;
+      text-align: center;
+      padding: 16px 0;
+    }
+    .checkmark {
+      width: 72px;
+      height: 72px;
+      background: #34c759;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 24px;
+    }
+    .checkmark svg { width: 36px; height: 36px; }
+    #thankyou h2 { font-size: 1.5rem; font-weight: 700; margin-bottom: 12px; }
+    #thankyou p  { color: #6e6e73; font-size: 0.95rem; line-height: 1.6; }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <!-- Survey form -->
+  <div id="survey">
+    <div class="survey-header">
+      <h1>Quick Feedback Survey</h1>
+      <p>Your answers help us improve. This should only take about 2 minutes.</p>
+    </div>
+
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+
+    <!-- Q1 -->
+    <div class="question active" data-index="0">
+      <label>What is your name?<span class="required">*</span></label>
+      <input type="text" id="q1" placeholder="Your full name" autocomplete="off" />
+      <div class="error-msg" id="err0">Please enter your name.</div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-index="1">
+      <label>What is your email address?<span class="required">*</span></label>
+      <input type="email" id="q2" placeholder="you@example.com" autocomplete="off" />
+      <div class="error-msg" id="err1">Please enter a valid email address.</div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-index="2">
+      <label>How did you hear about us?<span class="required">*</span></label>
+      <div class="options">
+        <label class="option-label"><input type="radio" name="q3" value="social" /> Social media</label>
+        <label class="option-label"><input type="radio" name="q3" value="friend" /> A friend or colleague</label>
+        <label class="option-label"><input type="radio" name="q3" value="search" /> Search engine</label>
+        <label class="option-label"><input type="radio" name="q3" value="ad" /> Advertisement</label>
+        <label class="option-label"><input type="radio" name="q3" value="other" /> Other</label>
+      </div>
+      <div class="error-msg" id="err2">Please select an option.</div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-index="3">
+      <label>Which features are you most interested in? (select all that apply)<span class="required">*</span></label>
+      <div class="options">
+        <label class="option-label"><input type="checkbox" name="q4" value="analytics" /> Analytics &amp; reporting</label>
+        <label class="option-label"><input type="checkbox" name="q4" value="integrations" /> Third-party integrations</label>
+        <label class="option-label"><input type="checkbox" name="q4" value="automation" /> Automation</label>
+        <label class="option-label"><input type="checkbox" name="q4" value="mobile" /> Mobile app</label>
+        <label class="option-label"><input type="checkbox" name="q4" value="support" /> Customer support</label>
+      </div>
+      <div class="error-msg" id="err3">Please select at least one option.</div>
+    </div>
+
+    <!-- Q5 – star rating -->
+    <div class="question" data-index="4">
+      <label>How would you rate your overall experience?<span class="required">*</span></label>
+      <div class="star-group" id="starGroup">
+        <input type="radio" name="q5" id="s5" value="5" /><label for="s5">&#9733;</label>
+        <input type="radio" name="q5" id="s4" value="4" /><label for="s4">&#9733;</label>
+        <input type="radio" name="q5" id="s3" value="3" /><label for="s3">&#9733;</label>
+        <input type="radio" name="q5" id="s2" value="2" /><label for="s2">&#9733;</label>
+        <input type="radio" name="q5" id="s1" value="1" /><label for="s1">&#9733;</label>
+      </div>
+      <div class="error-msg" id="err4">Please give a star rating.</div>
+    </div>
+
+    <!-- Q6 – range slider -->
+    <div class="question" data-index="5">
+      <label>On a scale of 1–10, how likely are you to recommend us?<span class="required">*</span></label>
+      <div class="range-wrap">
+        <div class="range-value" id="rangeDisplay">5</div>
+        <input type="range" id="q6" min="1" max="10" value="5"
+          oninput="document.getElementById('rangeDisplay').textContent = this.value" />
+        <div class="range-labels"><span>Not likely</span><span>Very likely</span></div>
+      </div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="question" data-index="6">
+      <label>What is your primary role?<span class="required">*</span></label>
+      <select id="q7">
+        <option value="" disabled selected>Select your role…</option>
+        <option value="student">Student</option>
+        <option value="developer">Developer / Engineer</option>
+        <option value="designer">Designer</option>
+        <option value="manager">Manager / Team lead</option>
+        <option value="executive">Executive / C-suite</option>
+        <option value="freelancer">Freelancer / Consultant</option>
+        <option value="other">Other</option>
+      </select>
+      <div class="error-msg" id="err6">Please select your role.</div>
+    </div>
+
+    <!-- Q8 -->
+    <div class="question" data-index="7">
+      <label>Any additional comments or suggestions?</label>
+      <textarea id="q8" placeholder="Feel free to share anything…"></textarea>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav">
+      <button class="btn btn-secondary" id="btnBack" onclick="navigate(-1)" style="visibility:hidden">Back</button>
+      <span class="step-counter" id="stepCounter">1 of 8</span>
+      <button class="btn btn-primary" id="btnNext" onclick="navigate(1)">Next</button>
+    </div>
+  </div>
+
+  <!-- Thank-you screen -->
+  <div id="thankyou">
+    <div class="checkmark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </div>
+    <h2>Thank you for your feedback!</h2>
+    <p>We appreciate you taking the time to share your thoughts.<br>Your input helps us build something better.</p>
+  </div>
+
+</div>
+
+<script>
+  const questions = document.querySelectorAll('.question');
+  const total = questions.length;
+  let current = 0;
+
+  function updateUI() {
+    questions.forEach((q, i) => q.classList.toggle('active', i === current));
+    document.getElementById('progressFill').style.width = ((current / total) * 100) + '%';
+    document.getElementById('stepCounter').textContent = (current + 1) + ' of ' + total;
+    document.getElementById('btnBack').style.visibility = current === 0 ? 'hidden' : 'visible';
+
+    const isLast = current === total - 1;
+    const btnNext = document.getElementById('btnNext');
+    btnNext.textContent = isLast ? 'Submit' : 'Next';
+    btnNext.className = 'btn ' + (isLast ? 'btn-submit' : 'btn-primary');
+  }
+
+  function validate(index) {
+    const errEl = document.getElementById('err' + index);
+    const hide = () => { if (errEl) errEl.style.display = 'none'; return true; };
+    const show = () => { if (errEl) errEl.style.display = 'block'; return false; };
+
+    switch (index) {
+      case 0: return document.getElementById('q1').value.trim() ? hide() : show();
+      case 1: {
+        const v = document.getElementById('q2').value.trim();
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? hide() : show();
+      }
+      case 2: return document.querySelector('input[name="q3"]:checked') ? hide() : show();
+      case 3: return document.querySelectorAll('input[name="q4"]:checked').length > 0 ? hide() : show();
+      case 4: return document.querySelector('input[name="q5"]:checked') ? hide() : show();
+      case 5: return true; // range always has a value
+      case 6: return document.getElementById('q7').value ? hide() : show();
+      case 7: return true; // optional textarea
+      default: return true;
+    }
+  }
+
+  function navigate(dir) {
+    if (dir === 1 && !validate(current)) return;
+
+    if (dir === 1 && current === total - 1) {
+      // Submit
+      document.getElementById('survey').style.display = 'none';
+      document.getElementById('thankyou').style.display = 'block';
+      return;
+    }
+
+    current = Math.max(0, Math.min(total - 1, current + dir));
+    updateUI();
+  }
+
+  // Allow Enter key to advance
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') navigate(1);
+  });
+
+  updateUI();
+</script>
+</body>
+</html>
